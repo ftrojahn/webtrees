@@ -676,7 +676,7 @@ switch (Filter::get('action')) {
         <?php
         // Check for idle users
         $month = Filter::getInteger('month', 1, 12, 6);
-        echo '<tr><th colspan="2">', I18N::translate('Number of months since the last sign-in for a user’s account to be considered inactive: '), '</th>';
+        echo '<tr><th colspan="3">', I18N::translate('Number of months since the last sign-in for a user’s account to be considered inactive: '), '</th>';
         echo '<td><select onchange="document.location=options[selectedIndex].value;">';
         for ($i = 1; $i <= 12; $i++) {
             echo '<option value="admin_users.php?action=cleanup&amp;month=' . $i . '" ';
@@ -707,6 +707,11 @@ switch (Filter::get('action')) {
                     </a>
                 </td>
                 <td>
+                    <a href="?action=edit&amp;user_id=<?php echo $user->getUserId(); ?>">
+                        <?php echo $user->getEmail(); ?>
+                    </a>
+                </td>
+                <td>
                     <?php echo I18N::translate('User’s account has been inactive too long: ') . FunctionsDate::timestampToGedcomDate($datelogin)->display(); ?>
                 </td>
                 <td>
@@ -731,6 +736,11 @@ switch (Filter::get('action')) {
                     </a>
                 </td>
                 <td>
+                    <a href="?action=edit&amp;user_id=<?php echo $user->getUserId(); ?>">
+                        <?php echo $user->getEmail(); ?>
+                    </a>
+                </td>
+                <td>
                     <?php echo I18N::translate('User didn’t verify within 7 days.'); ?>
                 </td>
                 <td>
@@ -752,6 +762,11 @@ switch (Filter::get('action')) {
                         <?php echo Filter::escapeHtml($user->getUserName()); ?>
                         —
                         <?php echo $user->getRealNameHtml(); ?>
+                    </a>
+                </td>
+                <td>
+                    <a href="?action=edit&amp;user_id=<?php echo $user->getUserId(); ?>">
+                        <?php echo $user->getEmail(); ?>
                     </a>
                 </td>
                 <td>
