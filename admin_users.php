@@ -704,6 +704,8 @@ switch (Filter::get('action')) {
                         <?php echo Filter::escapeHtml($user->getUserName()); ?>
                         —
                         <?php echo $user->getRealNameHtml(); ?>
+                        —
+                        <?php echo $user->getUserId(); ?>
                     </a>
                 </td>
                 <td>
@@ -733,6 +735,8 @@ switch (Filter::get('action')) {
                         <?php echo Filter::escapeHtml($user->getUserName()); ?>
                         —
                         <?php echo $user->getRealNameHtml(); ?>
+                        —
+                        <?php echo $user->getUserId(); ?>
                     </a>
                 </td>
                 <td>
@@ -762,6 +766,8 @@ switch (Filter::get('action')) {
                         <?php echo Filter::escapeHtml($user->getUserName()); ?>
                         —
                         <?php echo $user->getRealNameHtml(); ?>
+                        —
+                        <?php echo $user->getUserId(); ?>
                     </a>
                 </td>
                 <td>
