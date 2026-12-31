@@ -45,8 +45,10 @@ use Fisharebest\Webtrees\Module\StatisticsChartModule;
 use Fisharebest\Webtrees\Module\TimelineChartModule;
 use Fisharebest\Webtrees\Module\UserFavoritesModule;
 use Fisharebest\Webtrees\Site;
+use Fisharebest\Webtrees\SpecialMediaFiles;
 use Fisharebest\Webtrees\Theme;
 use Fisharebest\Webtrees\Tree;
+use Fisharebest\Webtrees\TreeMenuGroups;
 use Fisharebest\Webtrees\User;
 
 /**
@@ -1461,17 +1463,97 @@ abstract class AbstractTheme
         if (count(Tree::getAll()) === 1 || Site::getPreference('ALLOW_CHANGE_GEDCOM') === '0') {
             return new Menu(I18N::translate('Family tree'), 'index.php?ctype=gedcom&amp;' . $this->tree_url, 'menu-tree');
         } else {
-            $submenus = array();
-            foreach (Tree::getAll() as $tree) {
-                if ($tree == $this->tree) {
-                    $active = 'active ';
-                } else {
-                    $active = '';
-                }
-                $submenus[] = new Menu($tree->getTitleHtml(), 'index.php?ctype=gedcom&amp;ged=' . $tree->getNameUrl(), $active . 'menu-tree-' . $tree->getTreeId());
+            $trees = Tree::getAll();
+            $configuration = require WT_DATA_DIR . 'menu_config.ini.php';
+            if (!is_array($configuration)) {
+                $configuration = array();
             }
 
-            return new Menu(I18N::translate('Family trees'), '#', 'menu-tree', array(), $submenus);
+            $special_trees = isset($configuration['special_trees']) && is_array($configuration['special_trees']) ? $configuration['special_trees'] : array();
+            $abbreviations = isset($configuration['abbreviations']) && is_array($configuration['abbreviations']) ? $configuration['abbreviations'] : array();
+            $menu          = new Menu(I18N::translate('Family trees'), 'index.php?ctype=gedcom&amp;' . $this->tree_url, 'menu-tree level0');
+            $groups        = array();
+
+            foreach ($trees as $tree) {
+                if (in_array($tree->getName(), $special_trees, true)) {
+                    $menu->addSubmenu(new Menu(
+                        $tree->getTitleHtml(),
+                        'index.php?ctype=gedcom&amp;ged=' . $tree->getNameUrl(),
+                        'menu-tree-' . $tree->getTreeId() . ' level1'
+                    ));
+                    continue;
+                }
+
+                $active = $tree == $this->tree ? 'active ' : '';
+                $item = new Menu(
+                    TreeMenuGroups::displayTitle(TreeMenuGroups::leafTitle($tree->getTitle()), $abbreviations),
+                    'index.php?ctype=gedcom&amp;ged=' . $tree->getNameUrl(),
+                    $active . 'menu-tree-' . $tree->getTreeId() . ' level1'
+                );
+                TreeMenuGroups::add($groups, $tree->getTitle(), $item, I18N::translate('Miscellaneous'));
+            }
+
+            if (Auth::check()) {
+                $default_tree = null;
+                foreach ($trees as $tree) {
+                    if ($tree->getName() === Site::getPreference('DEFAULT_GEDCOM')) {
+                        $default_tree = $tree;
+                        break;
+                    }
+                }
+
+                if ($default_tree) {
+                    $media_directory = realpath(WT_DATA_DIR . $default_tree->getPreference('MEDIA_DIRECTORY'));
+                    if ($media_directory !== false) {
+                        $published_files = SpecialMediaFiles::publishedFiles($media_directory . DIRECTORY_SEPARATOR . 'files.csv', $media_directory);
+                        foreach ($published_files as $published_file) {
+                            $item = new Menu(
+                                TreeMenuGroups::displayTitle(TreeMenuGroups::leafTitle($published_file['name']), $abbreviations),
+                                'mediafirewall2.php?file=' . rawurlencode($published_file['filename']),
+                                'level1 menu-tree-file',
+                                array('target' => '_blank')
+                            );
+                            TreeMenuGroups::add($groups, $published_file['name'], $item, I18N::translate('Miscellaneous'));
+                        }
+                    }
+                }
+            }
+
+            $group_index = 1;
+            $this->addTreeMenuGroups($menu, $groups, $group_index, 1);
+
+            return $menu;
+        }
+    }
+
+    /**
+     * Add grouped family tree and published-file menu entries.
+     *
+     * @param Menu  $menu
+     * @param array $groups
+     * @param int   $group_index
+     * @param int   $level
+     */
+    private function addTreeMenuGroups(Menu $menu, array $groups, &$group_index, $level)
+    {
+        foreach ($groups as $group_name => $group) {
+            if (is_array($group)) {
+                $submenu = new Menu(
+                    Filter::escapeHtml($group_name),
+                    '#',
+                    'menu-tree-group' . $group_index . ' level' . $level,
+                    array('onclick' => 'return false;')
+                );
+                $group_index++;
+                $menu->addSubmenu($submenu);
+                $this->addTreeMenuGroups($submenu, $group, $group_index, $level + 1);
+            }
+        }
+
+        foreach ($groups as $group) {
+            if ($group instanceof Menu) {
+                $menu->addSubmenu($group);
+            }
         }
     }
 
