@@ -122,9 +122,24 @@ class AdministrationTheme extends AbstractTheme implements ThemeInterface
     {
         return new Menu(/* I18N: Menu entry */ I18N::translate('Family trees'), '#', '', array(), array_filter(array(
             $this->menuAdminTreesManage(),
+            $this->menuAdminTreesManagerOverview(),
             $this->menuAdminTreesSetDefault(),
             $this->menuAdminTreesMerge(),
         )));
+    }
+
+    /**
+     * Tree manager overview menu.
+     *
+     * @return Menu|null
+     */
+    protected function menuAdminTreesManagerOverview()
+    {
+        if (Auth::isAdmin()) {
+            return new Menu(/* I18N: Menu entry */ I18N::translate('Tree Manager Overview'), 'admin_trees_manager_overview.php');
+        } else {
+            return null;
+        }
     }
 
     /**
