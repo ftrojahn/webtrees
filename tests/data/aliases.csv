@@ -1,0 +1,3 @@
+owner@example.com	contact@example.com,office@example.com
+OWNER@example.com	CONTACT@example.com,invalid-address
+not-an-email	ignored@example.com
