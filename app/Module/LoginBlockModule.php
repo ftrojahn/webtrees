@@ -92,6 +92,7 @@ class LoginBlockModule extends AbstractModule implements ModuleBlockInterface
 				</div>';
             if (Site::getPreference('USE_REGISTRATION_MODULE')) {
                 $content .= '<div id="register-link"><a href="' . WT_LOGIN_URL . '?action=register">' . I18N::translate('Request a new user account') . '</a></div>';
+                $content .= '<div id="delete-account-link"><a href="' . WT_LOGIN_URL . '?action=delete">' . I18N::translate('Delete user account') . '</a></div>';
             }
             $content .= '</form>'; // close "login-form"
 

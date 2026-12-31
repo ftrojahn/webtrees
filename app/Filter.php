@@ -502,7 +502,7 @@ class Filter
      */
     public static function checkCsrf()
     {
-        if (self::post('csrf') !== self::getCsrfToken()) {
+        if (!self::hasValidCsrfToken(self::post('csrf'))) {
             // Oops. Something is not quite right
             FlashMessages::addMessage(I18N::translate('This form has expired. Try again.'), 'error');
 
@@ -510,5 +510,26 @@ class Filter
         }
 
         return true;
+    }
+
+    /**
+     * Check a submitted CSRF token against the current session.
+     *
+     * @param null|string $submitted_token
+     *
+     * @return bool
+     */
+    public static function hasValidCsrfToken($submitted_token)
+    {
+        $session_token = self::getCsrfToken();
+        if (!is_string($submitted_token)) {
+            return false;
+        }
+
+        if (function_exists('hash_equals')) {
+            return hash_equals($session_token, $submitted_token);
+        }
+
+        return $session_token === $submitted_token;
     }
 }

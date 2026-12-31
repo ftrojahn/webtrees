@@ -644,7 +644,7 @@ switch ($action) {
             return;
         }
 
-        if ($username && $password) {
+        if ($username && $password && Filter::checkCsrf()) {
             $user = User::findByIdentifier($username);
             if (!$user || !$user->checkPassword($password)) {
                 $message = I18N::translate('The username or password is incorrect.');
@@ -714,6 +714,7 @@ switch ($action) {
         }
         echo '<form method="post" action="', WT_LOGIN_URL, '" autocomplete="off" onsubmit="return confirm(\'', Filter::escapeJs(I18N::translate('Permanently delete this account?')), '\');">';
         echo '<input type="hidden" name="action" value="delete">';
+        echo Filter::getCsrf();
         echo '<label for="user_realname">', I18N::translate('Real name'), '<input type="text" id="user_realname" name="user_realname" required maxlength="64" value="', Filter::escapeHtml($user_realname), '"></label>';
         echo '<label for="user_email">', I18N::translate('Email address'), '<input type="email" id="user_email" name="user_email" required maxlength="64" value="', Filter::escapeHtml($user_email), '"></label>';
         echo '<label for="username">', I18N::translate('Username'), '<input type="text" id="username" name="username" required maxlength="32" value="', Filter::escapeHtml($username), '"></label>';
