@@ -42,6 +42,7 @@ $action          = Filter::post('action');
 $user_realname   = Filter::post('user_realname');
 $user_name       = Filter::post('user_name');
 $user_email      = Filter::postEmail('user_email');
+$user_email2     = Filter::postEmail('user_email2');
 $user_password01 = Filter::post('user_password01', WT_REGEX_PASSWORD);
 $user_password02 = Filter::post('user_password02', WT_REGEX_PASSWORD);
 $user_comments   = Filter::post('user_comments');
@@ -211,6 +212,7 @@ switch ($action) {
 			</div>';
             if (Site::getPreference('USE_REGISTRATION_MODULE')) {
                 echo '<div><a href="' . WT_LOGIN_URL . '?action=register">', I18N::translate('Request a new user account'), '</a></div>';
+                echo '<div><a href="' . WT_LOGIN_URL . '?action=delete">', I18N::translate('Delete user account'), '</a></div>';
             }
         }
         echo '</form>';
@@ -280,7 +282,9 @@ switch ($action) {
         $controller->setPageTitle(I18N::translate('Request a new user account'));
 
         // The form parameters are mandatory, and the validation errors are shown in the client.
-        if (Session::get('good_to_send') && $user_name && $user_password01 && $user_password01 == $user_password02 && $user_realname && $user_email && $user_comments) {
+        if ($user_email && $user_email2 && $user_email !== $user_email2) {
+            FlashMessages::addMessage(I18N::translate('The email addresses do not match.'));
+        } elseif (Session::get('good_to_send') && $user_name && $user_password01 && $user_password01 == $user_password02 && $user_realname && $user_email && $user_email2 && $user_email === $user_email2 && $user_comments) {
 
             // These validation errors cannot be shown in the client.
             if (User::findByUserName($user_name)) {
@@ -432,6 +436,16 @@ switch ($action) {
                     </label>
                     <p class="small text-muted">
                         <?php echo I18N::translate('This email address will be used to send password reminders, website notifications, and messages from other family members who are registered on the website.'); ?>
+                    </p>
+                </div>
+
+                <div>
+                    <label for="user_email2">
+                        <?php echo I18N::translate('Confirm email address'); ?>
+                        <input type="email" id="user_email2" name="user_email2" required maxlength="64" value="<?php echo Filter::escapeHtml($user_email2); ?>" pattern=".*@[^.]+\..*">
+                    </label>
+                    <p class="small text-muted">
+                        <?php echo I18N::translate('Type your email address again, to make sure you have typed it correctly.'); ?>
                     </p>
                 </div>
 
@@ -620,6 +634,92 @@ switch ($action) {
             echo '</p>';
         }
         echo '</div>';
+        echo '</div>';
+        break;
+
+    case 'delete':
+        if (!Site::getPreference('USE_REGISTRATION_MODULE')) {
+            header('Location: ' . WT_BASE_URL);
+
+            return;
+        }
+
+        if ($username && $password) {
+            $user = User::findByIdentifier($username);
+            if (!$user || !$user->checkPassword($password)) {
+                $message = I18N::translate('The username or password is incorrect.');
+            } elseif ($user->getRealName() !== $user_realname) {
+                $message = I18N::translate('The real name does not match the one for this account.');
+            } elseif ($user->getEmail() !== $user_email) {
+                $message = I18N::translate('The email address does not match the one for this account.');
+            } else {
+                Log::addAuthenticationLog('User ' . $user->getUserName() . ' deleted their account.');
+
+                $webmaster = $WT_TREE ? User::find($WT_TREE->getPreference('WEBMASTER_USER_ID')) : null;
+                if ($webmaster) {
+                    I18N::init($webmaster->getPreference('language'));
+                    $mail_subject = I18N::translate('Account deletion at %s', WT_BASE_URL . ' ' . $WT_TREE->getTitle());
+                    $mail_body =
+                        I18N::translate('Hello administrator…') . Mail::EOL . Mail::EOL .
+                        I18N::translate('A user has deleted their account at %s.', WT_BASE_URL . ' ' . $WT_TREE->getTitleHtml()) . Mail::EOL . Mail::EOL .
+                        I18N::translate('Username') . ' ' . Filter::escapeHtml($user->getUserName()) . Mail::EOL .
+                        I18N::translate('Real name') . ' ' . $user->getRealNameHtml() . Mail::EOL .
+                        I18N::translate('Email address') . ' ' . Filter::escapeHtml($user->getEmail()) . Mail::EOL;
+                    I18N::init(WT_LOCALE);
+                }
+
+                $user->delete();
+
+                if ($webmaster) {
+                    Mail::send(
+                        $WT_TREE,
+                        $webmaster->getEmail(),
+                        $webmaster->getRealName(),
+                        $WT_TREE->getPreference('WEBTREES_EMAIL'),
+                        $WT_TREE->getPreference('WEBTREES_EMAIL'),
+                        $mail_subject,
+                        $mail_body
+                    );
+                    $contact_method = $webmaster->getPreference('contact_method');
+                    if ($webmaster->getUserId() !== $user->getUserId() && $contact_method !== 'messaging3' && $contact_method !== 'mailto' && $contact_method !== 'none') {
+                        Database::prepare(
+                            "INSERT INTO `##message` (sender, ip_address, user_id, subject, body) VALUES (?, ?, ?, ?, ?)"
+                        )->execute(array(
+                            $username,
+                            WT_CLIENT_IP,
+                            $webmaster->getUserId(),
+                            $mail_subject,
+                            Filter::unescapeHtml($mail_body),
+                        ));
+                    }
+                }
+
+                $controller
+                    ->setPageTitle(I18N::translate('Delete user account'))
+                    ->pageHeader();
+                echo '<p>', I18N::translate('Your user account has been deleted.'), '</p>';
+
+                return;
+            }
+        }
+
+        $controller
+            ->setPageTitle(I18N::translate('Delete user account'))
+            ->pageHeader();
+        echo '<div id="deletion-page">';
+        echo '<h2>', I18N::translate('Delete user account'), '</h2>';
+        echo '<p class="error">', I18N::translate('Deleting your account will permanently remove it. This action cannot be undone.'), '</p>';
+        if ($message) {
+            echo '<p class="error">', Filter::escapeHtml($message), '</p>';
+        }
+        echo '<form method="post" action="', WT_LOGIN_URL, '" autocomplete="off" onsubmit="return confirm(\'', Filter::escapeJs(I18N::translate('Permanently delete this account?')), '\');">';
+        echo '<input type="hidden" name="action" value="delete">';
+        echo '<label for="user_realname">', I18N::translate('Real name'), '<input type="text" id="user_realname" name="user_realname" required maxlength="64" value="', Filter::escapeHtml($user_realname), '"></label>';
+        echo '<label for="user_email">', I18N::translate('Email address'), '<input type="email" id="user_email" name="user_email" required maxlength="64" value="', Filter::escapeHtml($user_email), '"></label>';
+        echo '<label for="username">', I18N::translate('Username'), '<input type="text" id="username" name="username" required maxlength="32" value="', Filter::escapeHtml($username), '"></label>';
+        echo '<label for="password">', I18N::translate('Password'), '<input type="password" id="password" name="password" required pattern="', WT_REGEX_PASSWORD, '"></label>';
+        echo '<input type="submit" value="', I18N::translate('Delete user account'), '">';
+        echo '</form>';
         echo '</div>';
         break;
 }
