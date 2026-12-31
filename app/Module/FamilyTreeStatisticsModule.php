@@ -21,6 +21,7 @@ use Fisharebest\Webtrees\Functions\FunctionsDb;
 use Fisharebest\Webtrees\Functions\FunctionsPrintLists;
 use Fisharebest\Webtrees\I18N;
 use Fisharebest\Webtrees\Module;
+use Fisharebest\Webtrees\Place;
 use Fisharebest\Webtrees\Query\QueryName;
 use Fisharebest\Webtrees\Stats;
 use Fisharebest\Webtrees\Theme;
@@ -60,6 +61,7 @@ class FamilyTreeStatisticsModule extends AbstractModule implements ModuleBlockIn
 
         $show_last_update     = $this->getBlockSetting($block_id, 'show_last_update', '1');
         $show_common_surnames = $this->getBlockSetting($block_id, 'show_common_surnames', '1');
+        $show_places_list     = $this->getBlockSetting($block_id, 'show_places_list', '1');
         $number_of_surnames   = $this->getBlockSetting($block_id, 'number_of_surnames', self::DEFAULT_NUMBER_OF_SURNAMES);
         $stat_indi            = $this->getBlockSetting($block_id, 'stat_indi', '1');
         $stat_fam             = $this->getBlockSetting($block_id, 'stat_fam', '1');
@@ -81,7 +83,7 @@ class FamilyTreeStatisticsModule extends AbstractModule implements ModuleBlockIn
         // This can be overriden when embedding in an HTML block
         $block = '0';
 
-        foreach (array('show_common_surnames', 'number_common_surnames', 'stat_indi', 'stat_fam', 'stat_sour', 'stat_media', 'stat_surname', 'stat_events', 'stat_users', 'stat_first_birth', 'stat_last_birth', 'stat_first_death', 'stat_last_death', 'stat_long_life', 'stat_avg_life', 'stat_most_chil', 'stat_avg_chil', 'block') as $name) {
+        foreach (array('show_common_surnames', 'show_places_list', 'number_common_surnames', 'stat_indi', 'stat_fam', 'stat_sour', 'stat_media', 'stat_surname', 'stat_events', 'stat_users', 'stat_first_birth', 'stat_last_birth', 'stat_first_death', 'stat_last_death', 'stat_long_life', 'stat_avg_life', 'stat_most_chil', 'stat_avg_chil', 'block') as $name) {
             if (array_key_exists($name, $cfg)) {
                 $$name = $cfg[$name];
             }
@@ -222,6 +224,21 @@ class FamilyTreeStatisticsModule extends AbstractModule implements ModuleBlockIn
             }
         }
 
+        if ($show_places_list) {
+            $places = Place::allPlaces($WT_TREE);
+            if ($places) {
+                $content .= '<div class="clearfloat">';
+                $content .= '<p><strong>' . I18N::translate('Place list') . '</strong><br>';
+                $separator = '';
+                foreach ($places as $place) {
+                    $content .= $separator . '<a href="' . $place->getURL() . '">' . $place->getFullName() . '</a>';
+                    $separator = ', ';
+                }
+                $content .= '</p>';
+                $content .= '</div>';
+            }
+        }
+
         if ($template) {
             return Theme::theme()->formatBlock($id, $title, $class, $content);
         } else {
@@ -257,6 +274,7 @@ class FamilyTreeStatisticsModule extends AbstractModule implements ModuleBlockIn
         if (Filter::postBool('save') && Filter::checkCsrf()) {
             $this->setBlockSetting($block_id, 'show_last_update', Filter::postBool('show_last_update'));
             $this->setBlockSetting($block_id, 'show_common_surnames', Filter::postBool('show_common_surnames'));
+            $this->setBlockSetting($block_id, 'show_places_list', Filter::postBool('show_places_list'));
             $this->setBlockSetting($block_id, 'number_of_surnames', Filter::postInteger('number_of_surnames'));
             $this->setBlockSetting($block_id, 'stat_indi', Filter::postBool('stat_indi'));
             $this->setBlockSetting($block_id, 'stat_fam', Filter::postBool('stat_fam'));
@@ -279,6 +297,7 @@ class FamilyTreeStatisticsModule extends AbstractModule implements ModuleBlockIn
 
         $show_last_update     = $this->getBlockSetting($block_id, 'show_last_update', '1');
         $show_common_surnames = $this->getBlockSetting($block_id, 'show_common_surnames', '1');
+        $show_places_list     = $this->getBlockSetting($block_id, 'show_places_list', '1');
         $number_of_surnames   = $this->getBlockSetting($block_id, 'number_of_surnames', self::DEFAULT_NUMBER_OF_SURNAMES);
         $stat_indi            = $this->getBlockSetting($block_id, 'stat_indi', '1');
         $stat_fam             = $this->getBlockSetting($block_id, 'stat_fam', '1');
@@ -439,6 +458,16 @@ class FamilyTreeStatisticsModule extends AbstractModule implements ModuleBlockIn
             </td>
             <td class="optionbox">
                 <input type="checkbox" value="yes" id="show-common-surnames" name="show_common_surnames" <?php echo $show_common_surnames ? 'checked' : ''; ?>>
+            </td>
+        </tr>
+        <tr>
+            <td class="descriptionbox wrap width33">
+                <label for="show-places-list">
+                    <?php echo I18N::translate('Show places list') ?>
+                </label>
+            </td>
+            <td class="optionbox">
+                <input type="checkbox" value="yes" id="show-places-list" name="show_places_list" <?php echo $show_places_list ? 'checked' : ''; ?>>
             </td>
         </tr>
         <tr>
