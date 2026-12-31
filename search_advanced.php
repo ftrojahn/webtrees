@@ -128,6 +128,29 @@ echo '</script>';
 <input type="hidden" name="action" value="<?php echo $controller->action; ?>">
 <input type="hidden" name="isPostBack" value="true">
 
+<?php
+$available_trees = Tree::getAll();
+$selected_tree_ids = array();
+foreach ($controller->search_trees as $tree) {
+    $selected_tree_ids[] = $tree->getTreeId();
+}
+?>
+<?php if (Site::getPreference('ALLOW_CHANGE_GEDCOM') && count($available_trees) > 1): ?>
+    <div id="advanced_search_trees">
+        <p><?php echo I18N::translate('Family trees'); ?></p>
+        <p>
+            <input type="button" value="<?php echo I18N::translate('select all'); ?>" onclick="jQuery('#advanced_search_trees :checkbox').prop('checked', true); return false;">
+            <input type="button" value="<?php echo I18N::translate('select none'); ?>" onclick="jQuery('#advanced_search_trees :checkbox').prop('checked', false); return false;">
+            <input type="button" value="<?php echo I18N::translate('invert selection'); ?>" onclick="jQuery('#advanced_search_trees :checkbox').each(function(){jQuery(this).prop('checked', !jQuery(this).prop('checked'));}); return false;">
+        </p>
+        <?php foreach ($available_trees as $tree): ?>
+            <p>
+                <input type="checkbox" value="yes" id="advanced_tree_<?php echo $tree->getTreeId(); ?>" name="tree_<?php echo $tree->getTreeId(); ?>" <?php echo in_array($tree->getTreeId(), $selected_tree_ids) ? 'checked' : ''; ?>>
+                <label for="advanced_tree_<?php echo $tree->getTreeId(); ?>"><?php echo $tree->getTitleHtml(); ?></label>
+            </p>
+        <?php endforeach; ?>
+    </div>
+<?php endif; ?>
 
 <div class="table-holder">
 <table id="field_table" class="list_table" border="0">
