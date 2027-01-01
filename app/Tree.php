@@ -24,6 +24,9 @@ use PDOException;
  */
 class Tree
 {
+    /** @var string The role assigned to new users and trees by default. */
+    const MEMBER_ROLE = 'access';
+
     /** @var int The tree's ID number */
     private $tree_id;
 
@@ -481,6 +484,16 @@ class Tree
             " FROM `##block` WHERE gedcom_id = -1"
         )->execute(array(
             'tree_id' => $tree_id,
+        ));
+
+        // Give existing users member access to the new tree.
+        Database::prepare(
+            "INSERT INTO `##user_gedcom_setting` (user_id, gedcom_id, setting_name, setting_value)" .
+            " SELECT user_id, :tree_id, 'canedit', :role" .
+            " FROM `##user` WHERE user_id > 0"
+        )->execute(array(
+            'tree_id' => $tree_id,
+            'role'    => self::MEMBER_ROLE,
         ));
 
         // Gedcom and privacy settings
