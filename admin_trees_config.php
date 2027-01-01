@@ -135,6 +135,10 @@ $relatives_events = explode(',', $WT_TREE->getPreference('SHOW_RELATIVES_EVENTS'
 
 switch (Filter::post('action')) {
     case 'privacy':
+        if (!Filter::checkCsrf()) {
+            break;
+        }
+
         foreach (Filter::postArray('delete', WT_REGEX_INTEGER) as $delete_resn) {
             Database::prepare(
             "DELETE FROM `##default_resn` WHERE default_resn_id=?"
@@ -175,6 +179,7 @@ switch (Filter::post('action')) {
         $WT_TREE->setPreference('REQUIRE_AUTHENTICATION', Filter::postBool('REQUIRE_AUTHENTICATION'));
         $WT_TREE->setPreference('SHOW_DEAD_PEOPLE', Filter::post('SHOW_DEAD_PEOPLE'));
         $WT_TREE->setPreference('SHOW_LIVING_NAMES', Filter::post('SHOW_LIVING_NAMES'));
+        $WT_TREE->setPreference('SHOW_LIVING_DETAILS', Filter::post('SHOW_LIVING_DETAILS', '-1|0|1|2', Auth::PRIV_USER));
         $WT_TREE->setPreference('SHOW_PRIVATE_RELATIONSHIPS', Filter::post('SHOW_PRIVATE_RELATIONSHIPS'));
 
         FlashMessages::addMessage(I18N::translate('The preferences for the family tree “%s” have been updated.', $WT_TREE->getTitleHtml()), 'success');
@@ -475,6 +480,26 @@ $controller
             <?php echo FunctionsEdit::selectEditControl('SHOW_LIVING_NAMES', array_slice($privacy, 0, 3, true), null, $WT_TREE->getPreference('SHOW_LIVING_NAMES'), 'class="form-control"'); ?>
             <p class="small text-muted">
                 <?php echo /* I18N: Help text for the “Show names of private individuals” configuration setting */ I18N::translate('This option will show the names (but no other details) of private individuals. Individuals are private if they are still alive or if a privacy restriction has been added to their individual record. To hide a specific name, add a privacy restriction to that name record.'); ?>
+            </p>
+        </div>
+    </div>
+
+    <!-- SHOW_LIVING_DETAILS -->
+    <div class="form-group">
+        <div class="control-label col-sm-4">
+            <label for="SHOW_LIVING_DETAILS">
+                <?php echo /* I18N: A configuration setting */ I18N::translate('Show details of private individuals'); ?>
+            </label>
+            <div class="hidden-xs">
+                <span class="label visitors"><i class="fa fa-fw"></i> <?php echo I18N::translate('visitors'); ?></span>
+                <span class="label members"><i class="fa fa-fw"></i><?php echo I18N::translate('members'); ?></span>
+                <span class="label managers"><i class="fa fa-fw"></i> <?php echo I18N::translate('managers'); ?></span>
+            </div>
+        </div>
+        <div class="col-sm-8">
+            <?php echo FunctionsEdit::selectEditControl('SHOW_LIVING_DETAILS', $privacy, null, $WT_TREE->getPreference('SHOW_LIVING_DETAILS', Auth::PRIV_USER), 'class="form-control"'); ?>
+            <p class="small text-muted">
+                <?php echo /* I18N: Help text for the “Show details of private individuals” configuration setting */ I18N::translate('This option controls who can see full details of living individuals and individuals treated as living by the privacy settings. It is separate from the option to show their names.'); ?>
             </p>
         </div>
     </div>
