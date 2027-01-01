@@ -134,8 +134,11 @@ class Individual extends GedcomRecord
             return self::isRelated($this, $user_path_length);
         }
 
-        // No restriction found - show living people to members only:
-        return Auth::PRIV_USER >= $access_level;
+        // No restriction found - use the tree's privacy level for living people.
+        return IndividualPrivacy::canShowLivingDetails(
+            $this->tree->getPreference('SHOW_LIVING_DETAILS'),
+            $access_level
+        );
     }
 
     /**
