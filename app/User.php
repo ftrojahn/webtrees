@@ -182,6 +182,16 @@ class User
             " SELECT :user_id , `location`, `block_order`, `module_name` FROM `##block` WHERE `user_id` = -1"
         )->execute(array('user_id' => $user->getUserId()));
 
+        // Give the new user member access to existing trees.
+        Database::prepare(
+            "INSERT INTO `##user_gedcom_setting` (user_id, gedcom_id, setting_name, setting_value)" .
+            " SELECT :user_id, gedcom_id, 'canedit', :role" .
+            " FROM `##gedcom` WHERE gedcom_id > 0"
+        )->execute(array(
+            'user_id' => $user->getUserId(),
+            'role'    => Tree::MEMBER_ROLE,
+        ));
+
         return $user;
     }
 
