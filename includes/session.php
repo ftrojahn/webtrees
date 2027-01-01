@@ -393,8 +393,13 @@ if (!Auth::isSearchEngine() && !Session::get('initiated')) {
 }
 
 // Set the tree for the page; (1) the request, (2) the session, (3) the site default, (4) any tree
+$content_type = Filter::get('ctype', 'gedcom|user', Auth::check() ? 'user' : 'gedcom');
+$public_home_page_request = Tree::isPublicHomePageRequest(WT_SCRIPT_NAME, $content_type, Filter::get('action'));
 foreach (array(Filter::post('ged'), Filter::get('ged'), Session::get('GEDCOM'), Site::getPreference('DEFAULT_GEDCOM')) as $tree_name) {
     $WT_TREE = Tree::findByName($tree_name);
+    if (!$WT_TREE && $public_home_page_request) {
+        $WT_TREE = Tree::findByNameForPublicHomePage($tree_name);
+    }
     if ($WT_TREE) {
         Session::put('GEDCOM', $tree_name);
         break;
