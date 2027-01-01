@@ -80,6 +80,8 @@ if (Filter::get('ctype') !== $ctype || Filter::get('ged') !== $WT_TREE->getName(
     return;
 }
 
+$ajax_tree_parameter = $ctype === 'gedcom' ? '&ged=' . $WT_TREE->getNameUrl() : '';
+
 $controller = new PageController;
 if ($ctype === 'user') {
     $controller->restrictAccess(Auth::check());
@@ -112,7 +114,7 @@ if ($blocks['main']) {
                 // Load the block asynchronously
                 echo '<div id="block_', $block_id, '"><div class="loading-image"></div></div>';
                 $controller->addInlineJavascript(
-                    'jQuery("#block_' . $block_id . '").load("index.php?ctype=' . $ctype . '&action=ajax&block_id=' . $block_id . '");'
+                    'jQuery("#block_' . $block_id . '").load("index.php?ctype=' . $ctype . '&action=ajax&block_id=' . $block_id . $ajax_tree_parameter . '");'
                 );
             }
         }
@@ -134,7 +136,7 @@ if ($blocks['side']) {
                 // Load the block asynchronously
                 echo '<div id="block_', $block_id, '"><div class="loading-image"></div></div>';
                 $controller->addInlineJavascript(
-                    'jQuery("#block_' . $block_id . '").load("index.php?ctype=' . $ctype . '&action=ajax&block_id=' . $block_id . '");'
+                    'jQuery("#block_' . $block_id . '").load("index.php?ctype=' . $ctype . '&action=ajax&block_id=' . $block_id . $ajax_tree_parameter . '");'
                 );
             }
         }

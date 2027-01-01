@@ -399,6 +399,45 @@ class Tree
     }
 
     /**
+     * Find an imported, restricted tree for its public home page only.
+     *
+     * @param string $tree_name
+     *
+     * @return Tree|null
+     */
+    public static function findByNameForPublicHomePage($tree_name)
+    {
+        $row = Database::prepare(
+            "SELECT g.gedcom_id AS tree_id, g.gedcom_name AS tree_name, gs1.setting_value AS tree_title" .
+            " FROM `##gedcom` g" .
+            " LEFT JOIN `##gedcom_setting` gs1 ON (g.gedcom_id = gs1.gedcom_id AND gs1.setting_name = 'title')" .
+            " JOIN `##gedcom_setting` gs2 ON (g.gedcom_id = gs2.gedcom_id AND gs2.setting_name = 'imported' AND gs2.setting_value = '1')" .
+            " JOIN `##gedcom_setting` gs3 ON (g.gedcom_id = gs3.gedcom_id AND gs3.setting_name = 'REQUIRE_AUTHENTICATION' AND gs3.setting_value = '1')" .
+            " WHERE g.gedcom_id > 0 AND g.gedcom_name = ?"
+        )->execute(array($tree_name))->fetchOneRow();
+
+        if ($row) {
+            return new self((int) $row->tree_id, $row->tree_name, $row->tree_title);
+        }
+
+        return null;
+    }
+
+    /**
+     * Is this an ordinary or AJAX request for a public tree home page?
+     *
+     * @param string      $script_name
+     * @param string      $content_type
+     * @param string|null $action
+     *
+     * @return bool
+     */
+    public static function isPublicHomePageRequest($script_name, $content_type, $action)
+    {
+        return $script_name === 'index.php' && $content_type === 'gedcom' && ($action === null || $action === 'ajax');
+    }
+
+    /**
      * Create arguments to select_edit_control()
      * Note - these will be escaped later
      *
