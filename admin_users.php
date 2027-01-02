@@ -796,7 +796,7 @@ etting_value IN ','accept','edit')")->execute(array($user->getUserId()))->fetchA
         </table>
         <p>
         <?php if ($ucnt): ?>
-            <input type="submit" value="<?php echo I18N::translate('delete'); ?>">
+            <input type="submit" value="<?php echo "$ucnt "; echo I18N::translate('delete'); ?>">
             <?php else: ?>
             <?php echo I18N::translate('Nothing found to cleanup'); ?>
             <?php endif; ?>
