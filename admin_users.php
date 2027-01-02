@@ -695,7 +695,7 @@ switch (Filter::get('action')) {
             } else {
                 $datelogin = (int) $user->getPreference('sessiontime');
             }
-            if (mktime(0, 0, 0, (int) date('m') - $month, (int) date('d'), (int) date('Y')) > $datelogin && $user->getPreference('verified') && $user->getPreference('verified_by_admin')) {
+            if (mktime(0, 0, 0, (int) date('m') - $month, (int) date('d'), (int) date('Y')) > $datelogin && $user->getPreference('verified') && $user->getPreference('verified_by_admin')  && $user->getPreference('undeliverable')) {
                 $ucnt++;
                 ?>
             <tr>
